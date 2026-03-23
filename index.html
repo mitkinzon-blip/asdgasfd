@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wood Seeds · Bonus Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #f4f0e8;
+  --bg2:      #ede8dc;
+  --white:    #ffffff;
+  --forest:   #1c2e1c;
+  --forest2:  #2a4230;
+  --forest3:  #3a5c42;
+  --gold:     #b8882a;
+  --gold-l:   #d4a840;
+  --gold-bg:  #fdf3dc;
+  --moss:     #4a7a52;
+  --moss-l:   #5d9668;
+  --moss-bg:  #eaf3ec;
+  --text:     #1c2e1c;
+  --text2:    #4a5e4a;
+  --text3:    #8a9e8a;
+  --border:   #ddd8cc;
+  --border2:  #c8c0b0;
+  --red:      #c0392b;
+  --r:        12px;
+  --shadow:   0 2px 12px rgba(28,46,28,0.08);
+  --shadow2:  0 8px 32px rgba(28,46,28,0.12);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);font-family:'Outfit',sans-serif;color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+
+/* ── HEADER ── */
+header{background:var(--forest);height:62px;padding:0 40px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,0.2)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:30px;height:30px;flex-shrink:0}
+.logo-name{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#e8d88a;letter-spacing:.5px}
+.logo-sub{font-size:9px;letter-spacing:3px;color:rgba(255,255,255,0.38);text-transform:uppercase;margin-top:1px}
+.hperiod{font-size:11px;color:rgba(255,255,255,0.5);letter-spacing:1px;border:1px solid rgba(255,255,255,0.15);border-radius:50px;padding:5px 14px}
+.hperiod b{color:#e8d88a}
+
+/* ── MAIN ── */
+main{max-width:1120px;margin:0 auto;padding:36px 28px 80px}
+
+/* ── HERO STRIP ── */
+.hero{background:var(--forest);border-radius:var(--r);padding:28px 36px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.hero-chips{display:flex;gap:10px}
+.hero-chip{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 14px;text-align:center;min-width:110px}
+.chip-lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-bottom:3px}
+.chip-val{font-family:'Cormorant Garamond',serif;font-size:16px;font-weight:700;color:#e8d88a;line-height:1}
+
+/* confetti canvas */
+#confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:9998;display:none}
+
+/* tree pulse */
+@keyframes treePulse{0%{filter:brightness(1)}50%{filter:brightness(1.4)}100%{filter:brightness(1)}}
+.tree-pulse{animation:treePulse .6s ease}
+
+/* export btn */
+.btn-export{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);background:none;border:1.5px solid var(--border);border-radius:50px;padding:5px 12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-export:hover{border-color:var(--forest3);color:var(--forest)}
+.hero-left{}
+.hero-lbl{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-bottom:6px}
+.hero-amt{font-family:'Cormorant Garamond',serif;font-size:58px;font-weight:700;color:#fff;line-height:1;letter-spacing:-1px}
+.hero-unit{font-size:20px;font-weight:300;color:var(--gold-l);margin-left:6px;font-family:'Outfit',sans-serif}
+.status-tag{padding:8px 20px;border-radius:50px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;transition:all .4s}
+.s-idle{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.4);border:1px solid rgba(255,255,255,0.12)}
+.s-go  {background:rgba(184,136,42,0.2);color:#e8c060;border:1px solid rgba(184,136,42,0.4)}
+.s-mid {background:rgba(93,150,104,0.2);color:#8dcc98;border:1px solid rgba(93,150,104,0.4)}
+.s-win {background:rgba(93,150,104,0.3);color:#a0e0aa;border:1px solid rgba(93,150,104,0.6)}
+
+/* ── SECTION LABEL ── */
+.slbl{font-size:9px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:var(--text3);margin:24px 0 12px;display:flex;align-items:center;gap:10px}
+.slbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── TREE SECTION ── */
+.tree-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px;box-shadow:var(--shadow)}
+.tree-top{padding:20px 28px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.tree-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--text)}
+.tree-sub{font-size:10px;color:var(--text3);letter-spacing:1px;margin-top:2px}
+.tree-pct{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:700;color:var(--forest)}
+.tree-svg-wrap{background:linear-gradient(180deg,#1a2e1a 0%,#0e1e0e 100%);padding:0}
+.ms-bar{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)}
+.ms-cell{padding:14px 24px;display:flex;align-items:center;gap:12px}
+.ms-cell:first-child{border-right:1px solid var(--border)}
+.ms-cell.hit{background:var(--moss-bg)}
+.ms-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-g{background:var(--gold)}
+.dot-m{background:var(--moss)}
+.ms-info{flex:1}
+.ms-name{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text2)}
+.ms-val{font-size:11px;color:var(--text3);margin-top:1px}
+.ms-cell.hit .ms-name{color:var(--moss)}
+.ms-rem{font-size:11px;font-weight:500;color:var(--text3);white-space:nowrap}
+.ms-cell.hit .ms-rem{color:var(--moss);font-weight:600}
+
+/* ── GOAL CARDS ── */
+.goals{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.gc{background:var(--white);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative;box-shadow:var(--shadow);transition:box-shadow .2s}
+.gc:hover{box-shadow:var(--shadow2)}
+.gc-main{border-top:3px solid var(--gold)}
+.gc-sec {border-top:3px solid var(--moss)}
+.gc-inner{padding:22px 24px 24px}
+.gc-tag{display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:4px 10px;border-radius:4px;margin-bottom:14px}
+.gc-main .gc-tag{background:var(--gold-bg);color:var(--gold)}
+.gc-sec  .gc-tag{background:var(--moss-bg);color:var(--moss)}
+.gc-amt{font-family:'Cormorant Garamond',serif;font-size:38px;font-weight:700;line-height:1;margin-bottom:6px}
+.gc-main .gc-amt{color:var(--forest)}
+.gc-sec  .gc-amt{color:var(--forest)}
+.gc-reward{font-size:13px;font-weight:500;color:var(--text2);display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.progress-num{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:6px}
+.progress-num span:last-child{font-weight:600;color:var(--text2)}
+.bar-track{height:6px;background:var(--bg2);border-radius:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;transition:width .9s cubic-bezier(.34,1.56,.64,1)}
+.gc-main .bar-fill{background:linear-gradient(90deg,#a07820,var(--gold-l))}
+.gc-sec  .bar-fill{background:linear-gradient(90deg,#3a6040,var(--moss-l))}
+
+/* done overlay */
+.gc-over{display:none;position:absolute;inset:0;background:rgba(28,46,28,0.9);align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:calc(var(--r) - 1px)}
+.gc-over.on{display:flex;animation:fi .4s ease}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.gc-ilu-strip{margin-bottom:12px}
+.gc-desc{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.gc-desc-main{font-size:14px;font-weight:600;color:var(--text)}
+.gc-desc-sub{font-size:11px;color:var(--text3)}
+.gc-progress-block{margin-top:auto}
+.progress-rem{font-size:11px;color:var(--text3);margin-top:5px;text-align:right}
+
+.gc-over-icon{font-size:40px}
+.gc-ilu-strip{margin-bottom:12px}
+.gc-desc{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+.gc-desc-main{font-size:14px;font-weight:600;color:var(--text)}
+.gc-desc-sub{font-size:11px;color:var(--text3)}
+.gc-progress-block{margin-top:auto}
+.progress-rem{font-size:11px;color:var(--text3);margin-top:5px;text-align:right}
+.gc-inner{display:flex;flex-direction:column}
+.gc-over-txt{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:#e8d88a;text-align:center;line-height:1.3}
+
+/* ── GRID ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ── CARD ── */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--text);margin-bottom:2px}
+.card-sub{font-size:10px;color:var(--text3);letter-spacing:1px;margin-bottom:20px}
+
+/* ── FORM ── */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:5px}
+.field select,.field input{width:100%;padding:10px 13px;background:var(--bg);border:1.5px solid var(--border);border-radius:8px;font-family:'Outfit',sans-serif;font-size:14px;color:var(--text);outline:none;appearance:none;transition:border-color .2s,background .2s}
+.field select:focus,.field input:focus{border-color:var(--forest3);background:var(--white)}
+.toggle-row{display:flex;gap:8px}
+.tbtn{flex:1;padding:9px 8px;text-align:center;border:1.5px solid var(--border);border-radius:8px;font-size:11px;font-weight:600;letter-spacing:1px;color:var(--text3);cursor:pointer;user-select:none;transition:all .18s;background:var(--white)}
+.tbtn:hover{border-color:var(--forest3);color:var(--forest)}
+.tbtn.on{border-color:var(--forest);background:var(--forest);color:#e8d88a}
+.btn-add{width:100%;margin-top:8px;padding:12px;background:var(--forest);border:none;border-radius:8px;font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#e8d88a;cursor:pointer;transition:all .2s}
+.btn-add:hover{background:var(--forest2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(28,46,28,0.2)}
+.btn-add:active{transform:translateY(0)}
+
+/* ── LEADERBOARD ── */
+.lb-list{display:flex;flex-direction:column;gap:8px}
+.lb-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:9px;transition:border-color .2s;background:var(--bg)}
+.lb-row:hover{border-color:var(--border2)}
+.lb-rank{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:700;width:20px;text-align:center;flex-shrink:0;color:var(--text3)}
+.lb-rank.r1{color:var(--gold)}
+.lb-rank.r2{color:#9a7e50}
+.lb-rank.r3{color:#8a8878}
+.lb-av{width:32px;height:32px;border-radius:50%;background:var(--forest);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:12px;font-weight:700;color:#e8d88a;flex-shrink:0}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-size:12px;font-weight:600;color:var(--text)}
+.lb-bw{height:3px;background:var(--border);border-radius:3px;margin-top:4px;overflow:hidden}
+.lb-b{height:100%;background:linear-gradient(90deg,var(--forest2),var(--forest3));border-radius:3px;transition:width .8s cubic-bezier(.34,1.56,.64,1)}
+.lb-right{text-align:right;flex-shrink:0}
+.lb-amt{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:700;color:var(--text)}
+.lb-ct{font-size:9px;color:var(--text3);margin-top:2px;display:flex;gap:6px;justify-content:flex-end}
+.lb-ct .sm{color:var(--moss)}
+
+/* ── HISTORY ── */
+.hist-hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px}
+.btn-wipe{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);background:none;border:1.5px solid var(--border);border-radius:50px;padding:5px 12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-wipe:hover{border-color:rgba(192,57,43,0.5);color:var(--red)}
+.hist-list{display:flex;flex-direction:column;max-height:320px;overflow-y:auto}
+.hist-list::-webkit-scrollbar{width:4px}
+.hist-list::-webkit-scrollbar-track{background:transparent}
+.hist-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.hist-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.hist-row:last-child{border-bottom:none}
+.h-tag{font-size:8px;font-weight:700;letter-spacing:2px;padding:3px 7px;border-radius:4px;flex-shrink:0;text-transform:uppercase}
+.tp{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,136,42,0.25)}
+.ts{background:var(--moss-bg);color:var(--moss);border:1px solid rgba(74,122,82,0.25)}
+.h-name{font-size:12px;font-weight:600;color:var(--text);flex-shrink:0;min-width:74px}
+.h-note{font-size:11px;color:var(--text3);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-amt{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;flex-shrink:0}
+.h-acts{display:flex;gap:3px;flex-shrink:0}
+.hbtn{background:none;border:none;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;color:var(--text3);transition:all .15s}
+.hbtn:hover{background:var(--bg)}
+.hbtn.ed:hover{color:var(--gold)}
+.hbtn.dl:hover{color:var(--red)}
+.empty{padding:32px 0;text-align:center;font-size:12px;color:var(--text3)}
+
+/* ── WIDGETS ── */
+.widgets-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.widget{background:var(--white);border:1px solid var(--border);border-radius:var(--r);padding:16px 20px;box-shadow:var(--shadow)}
+.widget-label{font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.widget-val{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--text);line-height:1.1}
+.widget-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.cd-num{font-size:26px;font-weight:700;color:var(--forest);font-family:'Cormorant Garamond',serif}
+.cd-lbl{font-size:11px;color:var(--text3);margin-right:4px}
+
+/* ── CONFETTI CANVAS ── */
+#confettiCanvas{position:fixed;inset:0;z-index:9998;pointer-events:none;display:none}
+
+/* ── HISTORY DATE ── */
+.h-date{font-size:10px;color:var(--text3);white-space:nowrap;flex-shrink:0;min-width:80px;text-align:right}
+
+/* ── EXPORT BUTTON ── */
+.btn-export{font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--moss);background:none;border:1.5px solid rgba(74,122,82,0.35);border-radius:50px;padding:5px 12px;cursor:pointer;font-family:'Outfit',sans-serif;transition:all .2s}
+.btn-export:hover{border-color:var(--moss);background:var(--moss-bg)}
+
+/* ── HISTORY HEADER with multiple buttons ── */
+.hist-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.hist-hd-btns{display:flex;gap:6px}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--forest);color:#e8d88a;padding:11px 22px;border-radius:50px;font-size:12px;font-weight:600;z-index:9999;pointer-events:none;transition:transform .4s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;box-shadow:var(--shadow2)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ── MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(28,46,28,0.6);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--white);border-radius:16px;padding:32px;width:100%;max-width:420px;box-shadow:0 24px 64px rgba(28,46,28,0.25);animation:mi .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mi{from{opacity:0;transform:scale(.93) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--text);margin-bottom:22px}
+.modal-acts{display:flex;gap:8px;margin-top:20px}
+.btn-cancel{padding:10px 18px;border:1.5px solid var(--border);border-radius:8px;background:none;cursor:pointer;font-family:'Outfit',sans-serif;font-size:12px;color:var(--text3);transition:all .2s}
+.btn-cancel:hover{border-color:rgba(192,57,43,0.5);color:var(--red)}
+.btn-save{flex:1;padding:10px;background:var(--forest);border:none;border-radius:8px;font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#e8d88a;cursor:pointer;transition:all .2s}
+.btn-save:hover{background:var(--forest2)}
+
+@media(max-width:700px){header{padding:0 18px}.goals,.two-col{grid-template-columns:1fr}.ms-bar{grid-template-columns:1fr}.ms-cell:first-child{border-right:none;border-bottom:1px solid var(--border)}main{padding:20px 14px 60px}.hero-amt{font-size:42px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <!-- clean tree logo -->
+    <svg viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <line x1="15" y1="28" x2="15" y2="4" stroke="#4a7a52" stroke-width="2" stroke-linecap="round"/>
+      <polygon points="15,4 6,14 24,14" fill="#4a7a52" opacity=".9"/>
+      <polygon points="15,8 4,20 26,20" fill="#3a6040"/>
+      <polygon points="15,13 3,26 27,26" fill="#2a4a30"/>
+      <ellipse cx="15" cy="28" rx="5" ry="1.5" fill="#1c2e1c" opacity=".4"/>
+    </svg>
+    <div>
+      <div class="logo-name">Wood Seeds</div>
+      <div class="logo-sub">Bonus Tracker</div>
+    </div>
+  </div>
+  <div class="hperiod"><b>23. 3.</b> — <b>31. 3. 2025</b></div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-left">
+      <div class="hero-lbl">Celkový objem plateb</div>
+      <div class="hero-amt" id="totalDisplay">0<span class="hero-unit">Kč</span></div>
+    </div>
+    <div class="hero-right">
+      <div id="statusBadge" class="status-tag s-idle">Čekáme na první platbu</div>
+      <div class="hero-chips">
+        <div class="hero-chip">
+          <div class="chip-lbl">Zbývá do konce</div>
+          <div class="chip-val" id="countdown">—</div>
+        </div>
+        <div class="hero-chip">
+          <div class="chip-lbl">Denní cíl (5M)</div>
+          <div class="chip-val" id="dailyTarget">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TREE -->
+  <div class="slbl">Strom pokroku</div>
+  <div class="tree-wrap">
+    <div class="tree-top">
+      <div>
+        <div class="tree-title">Strom pokroku</div>
+        <div class="tree-sub">Platby pěstují strom · Smlouvy oživují les</div>
+      </div>
+      <div class="tree-pct" id="treeStats">0 %</div>
+    </div>
+
+    <!-- THE TREE SVG — clean, minimalist night scene -->
+    <div class="tree-svg-wrap">
+      <svg viewBox="0 0 800 340" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+        <defs>
+          <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0d1a10"/><stop offset="100%" stop-color="#162518"/>
+          </linearGradient>
+          <linearGradient id="moonHalo" cx="50%" cy="50%" r="50%" id="mh">
+            <stop offset="0%" stop-color="#f8e88a" stop-opacity=".15"/>
+            <stop offset="100%" stop-color="#f8e88a" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="mh" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f8e88a" stop-opacity=".2"/>
+            <stop offset="100%" stop-color="#f8e88a" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="trunkGr" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#2a1806"/><stop offset="40%" stop-color="#4a2e12"/><stop offset="100%" stop-color="#1e1204"/>
+          </linearGradient>
+          <linearGradient id="groundGr" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#1e3020"/><stop offset="100%" stop-color="#0e1a10"/>
+          </linearGradient>
+          <linearGradient id="progressGr" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#2d5a35"/><stop offset="60%" stop-color="#b8882a"/><stop offset="100%" stop-color="#5d9668"/>
+          </linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="glow2"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+
+        <!-- Sky -->
+        <rect width="800" height="340" fill="url(#skyBg)"/>
+
+        <!-- Stars — simple dots, varied sizes -->
+        <circle cx="80"  cy="24" r="1.2" fill="#fff" opacity=".5"/>
+        <circle cx="155" cy="15" r=".8"  fill="#fff" opacity=".4"/>
+        <circle cx="240" cy="32" r="1"   fill="#f8e88a" opacity=".55"/>
+        <circle cx="320" cy="18" r=".9"  fill="#fff" opacity=".35"/>
+        <circle cx="530" cy="22" r="1.1" fill="#fff" opacity=".45"/>
+        <circle cx="610" cy="14" r=".7"  fill="#f8e88a" opacity=".5"/>
+        <circle cx="680" cy="35" r="1.3" fill="#fff" opacity=".38"/>
+        <circle cx="730" cy="20" r=".8"  fill="#fff" opacity=".42"/>
+        <circle cx="60"  cy="55" r=".7"  fill="#fff" opacity=".3"/>
+        <circle cx="430" cy="12" r="1"   fill="#fff" opacity=".35"/>
+
+        <!-- Moon — clean crescent suggestion -->
+        <circle cx="680" cy="48" r="36" fill="url(#mh)"/>
+        <circle cx="680" cy="48" r="22" fill="#f8e88a" opacity=".12"/>
+        <circle cx="680" cy="48" r="15" fill="#f8f0b0" opacity=".1"/>
+
+        <!-- Ground -->
+        <rect x="0" y="296" width="800" height="44" fill="url(#groundGr)"/>
+        <ellipse cx="400" cy="296" rx="380" ry="10" fill="#1e3020"/>
+
+        <!-- Milestone dashed vertical -->
+        <line x1="730" y1="290" x2="730" y2="55" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="4,6"/>
+        <!-- 3M level mark -->
+        <line x1="720" y1="186" x2="752" y2="186" stroke="#b8882a" stroke-width="1.2" stroke-dasharray="4,3" opacity=".7"/>
+        <text x="756" y="190" font-family="'Outfit',sans-serif" font-size="10" fill="#b8882a" opacity=".8" font-weight="600">3M</text>
+        <!-- 5M level mark -->
+        <line x1="720" y1="75"  x2="752" y2="75"  stroke="#5d9668" stroke-width="1.2" stroke-dasharray="4,3" opacity=".7"/>
+        <text x="756" y="79"   font-family="'Outfit',sans-serif" font-size="10" fill="#5d9668" opacity=".8" font-weight="600">5M</text>
+
+        <!-- Vertical progress bar — left side -->
+        <rect x="18" y="60" width="10" height="234" rx="5" fill="rgba(255,255,255,0.06)"/>
+        <rect id="vBar" x="18" width="10" rx="5" fill="url(#progressGr)" style="transition:all 1s ease"/>
+        <text id="vLbl" x="34" y="65" font-family="'Outfit',sans-serif" font-size="9" fill="rgba(255,255,255,0.35)" font-weight="500">0%</text>
+
+        <!-- ══ TRUNK — always visible, slim and straight ══ -->
+        <rect x="394" y="110" width="12" height="188" rx="4" fill="url(#trunkGr)"/>
+        <!-- subtle bark lines -->
+        <line x1="398" y1="145" x2="397" y2="285" stroke="#18100004" stroke-width="1.5" opacity=".3"/>
+
+        <!-- ══ ROOTS ══ -->
+        <path d="M396 294 Q378 290 364 298" stroke="#2a1806" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M404 294 Q422 290 436 298" stroke="#2a1806" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M399 296 Q396 305 391 310" stroke="#1e1204" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M401 296 Q404 305 409 310" stroke="#1e1204" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+        <!-- ══ SPRUCE LAYERS — clean triangular tiers ══ -->
+        <!-- Each layer = proper spruce tier. Sharp polygon with slightly curved droop tips via path -->
+
+        <!-- L0: seedling — tiny tip only -->
+        <g id="treeL0" opacity="0" style="transition:opacity 1.5s ease">
+          <polygon points="400,252 388,290 412,290" fill="#2a5e30"/>
+          <polygon points="400,244 392,264 408,264" fill="#326836"/>
+          <polygon points="400,238 396,250 404,250" fill="#3a7840"/>
+        </g>
+
+        <!-- L1: young spruce, 3 clean tiers -->
+        <g id="treeL1" opacity="0" style="transition:opacity 1.5s ease">
+          <!-- bottom tier — widest of this stage -->
+          <path d="M400,270 L352,292 Q346,294 344,291 L352,292 L400,270 L448,292 Q454,294 456,291 L448,292 Z" fill="#246228" opacity=".5"/>
+          <polygon points="400,268 350,292 450,292" fill="#246228"/>
+          <!-- mid tier -->
+          <path d="M400,248 L362,272 Q358,274 356,271 L362,272 L400,248 L438,272 Q442,274 444,271 L438,272 Z" fill="#2d6e32" opacity=".5"/>
+          <polygon points="400,246 360,272 440,272" fill="#2d6e32"/>
+          <!-- top tier -->
+          <polygon points="400,224 370,252 430,252" fill="#367838"/>
+          <!-- spire -->
+          <polygon points="400,210 392,230 408,230" fill="#3e823e"/>
+          <polygon points="400,202 396,216 404,216" fill="#488848"/>
+        </g>
+
+        <!-- L2: medium spruce, 5 tiers -->
+        <g id="treeL2" opacity="0" style="transition:opacity 1.5s ease">
+          <polygon points="400,276 332,296 468,296" fill="#1e5822"/>
+          <path d="M332,296 Q320,299 316,295" stroke="#1a5020" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M468,296 Q480,299 484,295" stroke="#1a5020" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <polygon points="400,256 340,282 460,282" fill="#246228"/>
+          <path d="M340,282 Q328,286 324,281" stroke="#1e5822" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M460,282 Q472,286 476,281" stroke="#1e5822" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,234 350,262 450,262" fill="#2d6e32"/>
+          <path d="M350,262 Q339,266 335,261" stroke="#246228" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M450,262 Q461,266 465,261" stroke="#246228" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,211 360,240 440,240" fill="#367838"/>
+          <polygon points="400,188 370,218 430,218" fill="#3e823e"/>
+          <polygon points="400,170 380,196 420,196" fill="#488848"/>
+          <polygon points="400,156 390,174 410,174" fill="#508e50"/>
+          <polygon points="400,146 396,160 404,160" fill="#5a9858"/>
+        </g>
+
+        <!-- L3: tall spruce approaching 3M — elegant, many tiers -->
+        <g id="treeL3" opacity="0" style="transition:opacity 1.5s ease">
+          <polygon points="400,282 305,298 495,298" fill="#1a5020"/>
+          <path d="M305,298 Q289,302 284,297" stroke="#163e1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M495,298 Q511,302 516,297" stroke="#163e1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <polygon points="400,261 316,286 484,286" fill="#1e5822"/>
+          <path d="M316,286 Q302,290 298,285" stroke="#1a5020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path d="M484,286 Q498,290 502,285" stroke="#1a5020" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <polygon points="400,239 326,266 474,266" fill="#246228"/>
+          <path d="M326,266 Q313,270 309,265" stroke="#1e5822" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+          <path d="M474,266 Q487,270 491,265" stroke="#1e5822" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+          <polygon points="400,216 335,245 465,245" fill="#2d6e32"/>
+          <path d="M335,245 Q323,249 319,244" stroke="#246228" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M465,245 Q477,249 481,244" stroke="#246228" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,193 344,224 456,224" fill="#367838"/>
+          <path d="M344,224 Q333,228 329,223" stroke="#2d6e32" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M456,224 Q467,228 471,223" stroke="#2d6e32" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <polygon points="400,170 353,202 447,202" fill="#3e823e"/>
+          <polygon points="400,148 362,180 438,180" fill="#488848"/>
+          <polygon points="400,128 370,158 430,158" fill="#508e50"/>
+          <polygon points="400,110 378,136 422,136" fill="#589858"/>
+          <polygon points="400,95  384,114 416,114" fill="#609c60"/>
+          <!-- 3M golden glow -->
+          <circle cx="400" cy="186" r="8"  fill="#b8882a" opacity=".2" filter="url(#glow)"/>
+          <circle cx="400" cy="186" r="3.5" fill="#b8882a" opacity=".7"/>
+        </g>
+
+        <!-- L4: majestic full spruce at 5M -->
+        <g id="treeL4" opacity="0" style="transition:opacity 1.5s ease">
+          <polygon points="400,285 292,300 508,300" fill="#163a1a"/>
+          <path d="M292,300 Q273,305 267,299" stroke="#12301a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M508,300 Q527,305 533,299" stroke="#12301a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <polygon points="400,264 302,288 498,288" fill="#1a5020"/>
+          <path d="M302,288 Q285,293 280,287" stroke="#163a1a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <path d="M498,288 Q515,293 520,287" stroke="#163a1a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,241 312,268 488,268" fill="#1e5822"/>
+          <path d="M312,268 Q297,273 293,267" stroke="#1a5020" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <path d="M488,268 Q503,273 507,267" stroke="#1a5020" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+          <polygon points="400,218 322,248 478,248" fill="#246228"/>
+          <path d="M322,248 Q309,253 305,247" stroke="#1e5822" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M478,248 Q491,253 495,247" stroke="#1e5822" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <polygon points="400,195 332,226 468,226" fill="#2d6e32"/>
+          <path d="M332,226 Q320,231 316,225" stroke="#246228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M468,226 Q480,231 484,225" stroke="#246228" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,172 342,204 458,204" fill="#367838"/>
+          <path d="M342,204 Q330,208 327,203" stroke="#2d6e32" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M458,204 Q470,208 473,203" stroke="#2d6e32" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <polygon points="400,149 352,182 448,182" fill="#3e823e"/>
+          <path d="M352,182 Q342,186 339,181" stroke="#367838" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M448,182 Q458,186 461,181" stroke="#367838" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <polygon points="400,127 360,158 440,158" fill="#488848"/>
+          <polygon points="400,106 368,136 432,136" fill="#508e50"/>
+          <polygon points="400,86  376,114 424,114" fill="#589858"/>
+          <polygon points="400,68  382,94  418,94"  fill="#609c60"/>
+          <polygon points="400,52  386,74  414,74"  fill="#68a468"/>
+          <polygon points="400,40  392,57  408,57"  fill="#70ac70"/>
+          <!-- 5M star -->
+          <circle cx="400" cy="34" r="18" fill="#5d9668" opacity=".12" filter="url(#glow2)"/>
+          <circle cx="400" cy="34" r="8"  fill="#5d9668" opacity=".25" filter="url(#glow)"/>
+          <circle cx="400" cy="34" r="3.5" fill="#90e090" opacity=".95"/>
+          <circle cx="400" cy="34" r="1.2" fill="#fff" opacity="1"/>
+        </g>
+
+        <!-- ══ CONTRACT ELEMENTS injected by JS ══ -->
+        <g id="cElems"></g>
+
+      </svg>
+    </div>
+
+  </div>
+
+  <!-- GOALS -->
+  <div class="slbl">Cíle</div>
+  <div class="goals">
+
+    <!-- MAIN 5M -->
+    <div class="gc gc-main">
+      <div class="gc-inner">
+        <div class="gc-tag">★ Hlavní cíl</div>
+        <div class="gc-amt">5 000 000 Kč</div>
+
+        <!-- compact illustration strip -->
+        <div class="gc-ilu-strip">
+          <svg viewBox="0 0 280 58" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+            <rect width="280" height="58" rx="6" fill="#f8f3e8"/>
+            <!-- champagne bottle -->
+            <rect x="12" y="10" width="11" height="32" rx="3.5" fill="#2d6a30"/>
+            <rect x="14" y="4"  width="7"  height="10" rx="2.5" fill="#2d6a30"/>
+            <rect x="14.5" y="3" width="6" height="5" rx="2" fill="#c9a84c"/>
+            <rect x="13" y="22" width="9" height="12" rx="2" fill="#f0e8c8"/>
+            <line x1="14.5" y1="26" x2="20.5" y2="26" stroke="#c9a84c" stroke-width=".8"/>
+            <!-- champagne flute -->
+            <path d="M30,8 Q29,28 32,40 L37,40 Q40,28 39,8 Z" fill="rgba(200,220,255,0.3)" stroke="#b0a070" stroke-width=".8"/>
+            <path d="M31.5,14 Q31,30 33,39 L36,39 Q38,30 37.5,14 Z" fill="rgba(220,190,80,0.2)"/>
+            <line x1="33.5" y1="40" x2="33.5" y2="50" stroke="#b0a070" stroke-width="1.2" stroke-linecap="round"/>
+            <ellipse cx="33.5" cy="50" rx="4.5" ry="1.5" fill="#b0a070" opacity=".5"/>
+            <circle cx="33" cy="35" r=".6" fill="#c9a84c" opacity=".7"/>
+            <circle cx="35" cy="28" r=".5" fill="#c9a84c" opacity=".6"/>
+            <!-- beer mug -->
+            <path d="M47,14 L45,48 L64,48 L62,14 Z" fill="rgba(215,178,45,0.55)" stroke="#b8922a" stroke-width="1"/>
+            <path d="M62,20 Q70,20 70,30 Q70,40 62,40" stroke="#b8922a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <ellipse cx="50" cy="14" rx="3.5" ry="3" fill="white" opacity=".9"/>
+            <ellipse cx="55" cy="12" rx="4"   ry="3" fill="white" opacity=".9"/>
+            <ellipse cx="61" cy="14" rx="3"   ry="2.5" fill="white" opacity=".9"/>
+            <path d="M47,19 L45,48 L64,48 L62,19 Z" fill="rgba(200,155,20,0.4)"/>
+            <!-- pizza slice -->
+            <g transform="translate(95,4)">
+              <path d="M0,0 L-20,44 L20,44 Z" fill="#d4884a"/>
+              <path d="M0,4 L-16,38 L16,38 Z" fill="#f0c840"/>
+              <path d="M0,9 L-11,34 L11,34 Z" fill="#d43a1a" opacity=".3"/>
+              <circle cx="-5" cy="26" r="3.5" fill="#c03a28"/>
+              <circle cx="6"  cy="20" r="3"   fill="#c03a28"/>
+              <circle cx="-3" cy="35" r="3.5" fill="#2a2a2a"/>
+              <circle cx="-3" cy="35" r="3.5" fill="#4a4a4a"/>
+              <path d="M-18,40 Q0,46 18,40" stroke="#c06830" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            </g>
+            <!-- burger -->
+            <g transform="translate(138,3)">
+              <ellipse cx="24" cy="14" rx="22" ry="11" fill="#d4884a"/>
+              <ellipse cx="24" cy="11" rx="18" ry="8"  fill="#e8a060"/>
+              <ellipse cx="18" cy="10" rx="2" ry=".9" fill="#c87840" transform="rotate(-20,18,10)"/>
+              <ellipse cx="24" cy="8"  rx="2" ry=".9" fill="#c87840"/>
+              <ellipse cx="30" cy="10" rx="2" ry=".9" fill="#c87840" transform="rotate(15,30,10)"/>
+              <path d="M4,24 Q14,19 24,21 Q34,19 44,24" stroke="#4a9a40" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <path d="M4,24 Q14,19 24,21 Q34,19 44,24" stroke="#4a9a40" stroke-width="4" fill="none" stroke-linecap="round"/>
+              <rect x="5" y="26" width="38" height="5" rx="1.5" fill="#f0c030" opacity=".85"/>
+              <rect x="5" y="29" width="38" height="8"  rx="3" fill="#7a3a18"/>
+              <rect x="5" y="35" width="38" height="4"  rx="1.5" fill="#d03a20" opacity=".8"/>
+              <ellipse cx="24" cy="41" rx="22" ry="7" fill="#d4884a"/>
+            </g>
+            <!-- bowling pin + ball -->
+            <rect x="238" y="10" width="9" height="28" rx="4.5" fill="#f0ece4"/>
+            <rect x="238.5" y="12" width="8" height="5" rx="2.5" fill="#c0392b"/>
+            <ellipse cx="242.5" cy="37.5" rx="6.5" ry="4.5" fill="#f0ece4" stroke="#ddd" stroke-width=".6"/>
+            <circle cx="242" cy="52" r="10" fill="#1a2e80"/>
+            <circle cx="237" cy="47" r="2"   fill="#0e1e60"/>
+            <circle cx="243" cy="45" r="2"   fill="#0e1e60"/>
+            <circle cx="248" cy="49" r="2"   fill="#0e1e60"/>
+            <ellipse cx="236" cy="46" rx="3" ry="1.8" fill="rgba(255,255,255,0.1)" transform="rotate(-25,236,46)"/>
+            <!-- motion lines -->
+            <line x1="10" y1="44" x2="34" y2="46" stroke="#c8c0a8" stroke-width="1.5" stroke-dasharray="3,3" stroke-linecap="round"/>
+            <line x1="10" y1="48" x2="34" y2="48" stroke="#c8c0a8" stroke-width="1"   stroke-dasharray="2,4" stroke-linecap="round"/>
+            <!-- strike sparks / impact suggestion -->
+            <line x1="210" y1="20" x2="218" y2="12" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+            <line x1="215" y1="22" x2="225" y2="18" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+            <line x1="212" y1="28" x2="222" y2="28" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+            <!-- BOWLING text watermark -->
+            <text x="200" y="52" font-family="'Outfit',sans-serif" font-size="9" font-weight="700" fill="#4a7a52" opacity=".18" letter-spacing="2">BOWLING</text>
+          </svg>
+        </div>
+
+        <div class="gc-desc">
+          <span class="gc-desc-main">Bowling + Jídlo &amp; Pití</span>
+          <span class="gc-desc-sub">Celý tým, celá párty 🥂</span>
+        </div>
+        <div class="gc-progress-block">
+          <div class="progress-num"><span>Splnění</span><span id="pctMain">0 %</span></div>
+          <div class="bar-track"><div class="bar-fill" id="barMain" style="width:0%"></div></div>
+          <div class="progress-rem" id="remMain">zbývá 5 000 000 Kč</div>
+        </div>
+      </div>
+      <div class="gc-over" id="doneMain">
+        <div class="gc-over-icon">🏆</div>
+        <div class="gc-over-txt">Hlavní cíl splněn!<br>Večer se koná.</div>
+      </div>
+    </div>
+
+    <!-- SECONDARY 3M -->
+    <div class="gc gc-sec">
+      <div class="gc-inner">
+        <div class="gc-tag">Vedlejší cíl</div>
+        <div class="gc-amt">3 000 000 Kč</div>
+
+        <!-- matching illustration strip, same height -->
+        <div class="gc-ilu-strip">
+          <svg viewBox="0 0 280 58" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block">
+            <rect width="280" height="58" rx="6" fill="#f0f7f1"/>
+            <!-- bowling lane suggestion -->
+            <rect x="80" y="46" width="120" height="4" rx="2" fill="#e0d8c8" opacity=".7"/>
+            <line x1="140" y1="46" x2="140" y2="50" stroke="#c8c0a8" stroke-width=".8" stroke-dasharray="2,2"/>
+            <!-- 3 pins in triangle -->
+            <!-- front pin -->
+            <rect x="133" y="14" width="14" height="30" rx="7" fill="#f0ece4"/>
+            <rect x="133.5" y="16" width="13" height="7" rx="3.5" fill="#4a7a52"/>
+            <ellipse cx="140" cy="44" rx="9" ry="6" fill="#f0ece4" stroke="#ddd" stroke-width=".8"/>
+            <!-- rear left pin -->
+            <rect x="108" y="8" width="12" height="26" rx="6" fill="#e8e4da"/>
+            <rect x="108.5" y="10" width="11" height="6" rx="3" fill="#4a7a52"/>
+            <ellipse cx="114" cy="34" rx="8" ry="5" fill="#e8e4da" stroke="#ddd" stroke-width=".7"/>
+            <!-- rear right pin -->
+            <rect x="160" y="8" width="12" height="26" rx="6" fill="#e8e4da"/>
+            <rect x="160.5" y="10" width="11" height="6" rx="3" fill="#4a7a52"/>
+            <ellipse cx="166" cy="34" rx="8" ry="5" fill="#e8e4da" stroke="#ddd" stroke-width=".7"/>
+            <!-- bowling ball rolling in from left -->
+            <circle cx="52" cy="46" r="16" fill="#1a2e80"/>
+            <circle cx="45" cy="40" r="2.8" fill="#0e1e60"/>
+            <circle cx="53" cy="37" r="2.8" fill="#0e1e60"/>
+            <circle cx="60" cy="42" r="2.8" fill="#0e1e60"/>
+            <ellipse cx="44" cy="39" rx="4.5" ry="2.5" fill="rgba(255,255,255,0.1)" transform="rotate(-25,44,39)"/>
+            <!-- motion lines -->
+            <line x1="10" y1="44" x2="34" y2="46" stroke="#c8c0a8" stroke-width="1.5" stroke-dasharray="3,3" stroke-linecap="round"/>
+            <line x1="10" y1="48" x2="34" y2="48" stroke="#c8c0a8" stroke-width="1"   stroke-dasharray="2,4" stroke-linecap="round"/>
+            <!-- strike sparks / impact suggestion -->
+            <line x1="210" y1="20" x2="218" y2="12" stroke="#c9a84c" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+            <line x1="215" y1="22" x2="225" y2="18" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+            <line x1="212" y1="28" x2="222" y2="28" stroke="#c9a84c" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+            <!-- BOWLING text watermark -->
+            <text x="200" y="52" font-family="'Outfit',sans-serif" font-size="9" font-weight="700" fill="#4a7a52" opacity=".18" letter-spacing="2">BOWLING</text>
+          </svg>
+        </div>
+
+        <div class="gc-desc">
+          <span class="gc-desc-main">Bowling pro tým</span>
+          <span class="gc-desc-sub">Dobrý start — ale jedem dál 🎳</span>
+        </div>
+        <div class="gc-progress-block">
+          <div class="progress-num"><span>Splnění</span><span id="pctCons">0 %</span></div>
+          <div class="bar-track"><div class="bar-fill" id="barCons" style="width:0%"></div></div>
+          <div class="progress-rem" id="remCons">zbývá 3 000 000 Kč</div>
+        </div>
+      </div>
+      <div class="gc-over" id="doneCons">
+        <div class="gc-over-icon">🎳</div>
+        <div class="gc-over-txt">Vedlejší cíl splněn!<br>Jedeme na 5 milionů…</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- WIDGETS: COUNTDOWN + DAILY TARGET -->
+  <div class="widgets-row">
+    <div class="widget">
+      <div class="widget-label">⏳ Zbývá do 31. 3.</div>
+      <div class="widget-val" id="countdown2">—</div>
+    </div>
+    <div class="widget">
+      <div class="widget-label">🎯 Denní cíl (dnes)</div>
+      <div class="widget-val" id="dailyTarget2">—</div>
+      <div class="widget-sub" id="dailySub"></div>
+    </div>
+  </div>
+
+  <!-- FORM + LEADERBOARD -->
+  <div class="slbl">Záznamy</div>
+  <div class="two-col">
+
+    <div class="card">
+      <div class="card-title">Přidat záznam</div>
+      <div class="card-sub">Platba nebo smlouva</div>
+      <div class="field">
+        <label>Obchodník</label>
+        <select id="selPerson">
+          <option value="">— vyberte —</option>
+          <option>Martin M.</option><option>Martin O.</option>
+          <option>Lukáš M.</option><option>Jakub M.</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Typ záznamu</label>
+        <div class="toggle-row">
+          <div class="tbtn on" id="typePlatba" onclick="setType('platba')">Platba</div>
+          <div class="tbtn"   id="typeSmlouva" onclick="setType('smlouva')">Smlouva</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Částka (Kč)</label>
+        <input type="number" id="inpAmount" placeholder="250 000" min="1" step="1000">
+      </div>
+      <div class="field">
+        <label>Jméno klienta</label>
+        <input type="text" id="inpNote" placeholder="Jan Novák…">
+      </div>
+      <button class="btn-add" onclick="addPayment()">+ Přidat záznam</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Obchodníci</div>
+      <div class="card-sub">Seřazeno dle objemu plateb</div>
+      <div class="lb-list" id="leaderboard"></div>
+    </div>
+
+  </div>
+
+  <!-- HISTORY -->
+  <div class="card">
+    <div class="hist-hd">
+      <div>
+        <div class="card-title">Historie záznamů</div>
+        <div class="card-sub" style="margin-bottom:0">Platby i smlouvy</div>
+      </div>
+      <div class="hist-hd-btns">
+        <button class="btn-export" onclick="exportCSV()">↓ CSV</button>
+        <button class="btn-wipe" onclick="resetAll()">Smazat vše</button>
+      </div>
+    </div>
+    <div class="hist-list" id="histList">
+      <div class="empty">Zatím žádné záznamy.</div>
+    </div>
+  </div>
+
+</main>
+
+<canvas id="confettiCanvas"></canvas>
+<div class="toast" id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal" onclick="if(event.target===this)closeEdit()">
+  <div class="modal">
+    <div class="modal-title">Upravit záznam</div>
+    <input type="hidden" id="editId">
+    <div class="field"><label>Obchodník</label>
+      <select id="editPerson">
+        <option>Martin M.</option><option>Martin O.</option>
+        <option>Lukáš M.</option><option>Jakub M.</option>
+      </select>
+    </div>
+    <div class="field"><label>Typ</label>
+      <select id="editType"><option value="platba">Platba</option><option value="smlouva">Smlouva</option></select>
+    </div>
+    <div class="field"><label>Částka (Kč)</label>
+      <input type="number" id="editAmount" min="1" step="1000">
+    </div>
+    <div class="field"><label>Jméno klienta</label>
+      <input type="text" id="editNote" placeholder="Jan Novák…">
+    </div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="closeEdit()">Zrušit</button>
+      <button class="btn-save"   onclick="saveEdit()">Uložit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PERSONS=['Martin M.','Martin O.','Lukáš M.','Jakub M.'];
+const DEADLINE=new Date('2025-03-31T23:59:59');
+const API_URL='https://script.google.com/macros/s/AKfycbymCMN0bGowsUsAv5kLsQatppTBGbc6sNQZCB5vzTzihGuTAY0rmCRmS7r5ZW0rThPGxw/exec';
+let payments=[];
+let selType='platba';
+let prevMilestone=0;
+
+function setType(t){
+  selType=t;
+  document.getElementById('typePlatba').classList.toggle('on',t==='platba');
+  document.getElementById('typeSmlouva').classList.toggle('on',t==='smlouva');
+}
+function fmt(n){return n.toLocaleString('cs-CZ')+' Kč';}
+function fmtS(n){return n>=1e6?(n/1e6).toFixed(n%1e6===0?0:2).replace('.',',')+' mil. Kč':fmt(n);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function initials(n){return n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+function fmtDate(ts){
+  const d=new Date(ts),now=new Date();
+  const diff=Math.floor((now-d)/864e5);
+  if(diff===0)return'dnes';
+  if(diff===1)return'včera';
+  return d.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric'});
+}
+
+async function apiGet(){
+  const res=await fetch(API_URL);
+  if(!res.ok) throw new Error('GET failed');
+  return await res.json();
+}
+async function apiPost(payload){
+  const res=await fetch(API_URL,{
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(payload)
+  });
+  if(!res.ok) throw new Error('POST failed');
+  return await res.json();
+}
+
+async function loadFromServer(showToastOnError=false){
+  try{
+    const data=await apiGet();
+    payments=(Array.isArray(data.payments)?data.payments:[]).map(p=>({
+      id:String(p.id),
+      person:p.salesperson,
+      type:'platba',
+      amount:Number(p.amount||0),
+      note:p.clientName||'',
+      ts:p.date||p.createdAt||new Date().toISOString(),
+      createdAt:Number(p.createdAt||Date.now())
+    }));
+    const contracts=(Array.isArray(data.contracts)?data.contracts:[]).map(p=>({
+      id:String(p.id),
+      person:p.salesperson,
+      type:'smlouva',
+      amount:Number(p.amount||0),
+      note:p.clientName||'',
+      ts:p.date||p.createdAt||new Date().toISOString(),
+      createdAt:Number(p.createdAt||Date.now())
+    }));
+    payments=[...payments,...contracts].sort((a,b)=> (b.createdAt||0)-(a.createdAt||0));
+    render();
+  }catch(e){
+    console.error(e);
+    if(showToastOnError) toast('Chyba při načítání dat');
+  }
+}
+
+function updateCountdown(){
+  const now=new Date(),diff=DEADLINE-now;
+  if(diff<=0){
+    ['countdown','countdown2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='Konec!';});
+    ['dailyTarget','dailyTarget2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='—';});
+    return;
+  }
+  const days=Math.floor(diff/864e5),hrs=Math.floor((diff%864e5)/36e5),mins=Math.floor((diff%36e5)/6e4);
+  const cdTxt=days>0?`${days}d ${hrs}h`:`${hrs}h ${mins}m`;
+  ['countdown','countdown2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=cdTxt;});
+  const total=payments.filter(p=>p.type!=='smlouva').reduce((s,p)=>s+p.amount,0);
+  const rem=Math.max(0,5e6-total);
+  const dLeft=Math.max(1,days+(hrs>0||mins>0?1:0));
+  const daily=rem>0?fmtS(Math.ceil(rem/dLeft)):'Splněno!';
+  ['dailyTarget','dailyTarget2'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=daily;});
+  const sub=document.getElementById('dailySub');if(sub)sub.textContent=rem>0?`pro dosažení 5 000 000 Kč při aktuálním stavu ${fmtS(total)}`:'Hlavní cíl je splněn';
+}
+
+function fireConfetti(){
+  const canvas=document.getElementById('confettiCanvas');
+  if(!canvas)return;
+  canvas.style.display='block';
+  canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const COLORS=['#c9a84c','#4a7a52','#c0392b','#2d6a30','#e8d88a','#5d9668','#b8882a','#ffffff'];
+  const pieces=Array.from({length:140},()=>({
+    x:Math.random()*canvas.width,y:-30-Math.random()*100,
+    r:3+Math.random()*7,c:COLORS[Math.floor(Math.random()*COLORS.length)],
+    vx:(Math.random()-.5)*5,vy:2.5+Math.random()*4,
+    rot:Math.random()*360,vr:(Math.random()-.5)*9,
+    shape:Math.random()<.5?'rect':'circle'
+  }));
+  let frame=0;
+  (function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    pieces.forEach(p=>{
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);
+      ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,1-frame/130);
+      if(p.shape==='rect')ctx.fillRect(-p.r/2,-p.r*.3,p.r,p.r*.6);
+      else{ctx.beginPath();ctx.arc(0,0,p.r/2,0,Math.PI*2);ctx.fill();}
+      ctx.restore();
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;p.vy+=.1;
+    });
+    frame++;
+    if(frame<160)requestAnimationFrame(draw);
+    else{ctx.clearRect(0,0,canvas.width,canvas.height);canvas.style.display='none';}
+  })();
+}
+
+function pulseTree(){
+  const wrap=document.querySelector('.tree-svg-wrap');
+  if(!wrap)return;
+  wrap.style.transition='filter .15s ease';
+  wrap.style.filter='brightness(1.5)';
+  setTimeout(()=>{wrap.style.filter='brightness(1)';},300);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter') addPayment();
+});
+
+async function addPayment(){
+  const p=document.getElementById('selPerson').value;
+  const a=parseInt(document.getElementById('inpAmount').value);
+  const n=document.getElementById('inpNote').value.trim();
+  if(!p){toast('⚠ Vyberte obchodníka');return;}
+  if(!a||a<=0){toast('⚠ Zadejte platnou částku');return;}
+  try{
+    const item={id:crypto.randomUUID(),salesperson:p,amount:a,clientName:n,date:new Date().toISOString().slice(0,10),createdAt:Date.now()};
+    if(selType==='smlouva') await apiPost({action:'addContract',item});
+    else await apiPost({action:'addPayment',item});
+    document.getElementById('inpAmount').value='';
+    document.getElementById('inpNote').value='';
+    document.getElementById('inpAmount').focus();
+    pulseTree();
+    await loadFromServer();
+    toast((selType==='smlouva'?'✓ Smlouva':'✓ Platba')+' přidána — '+fmt(a));
+  }catch(e){
+    console.error(e);
+    toast('Chyba při ukládání');
+  }
+}
+async function del(id){
+  const item=payments.find(p=>String(p.id)===String(id));
+  if(!item)return;
+  try{
+    if(item.type==='smlouva') await apiPost({action:'deleteContract',id:String(id)});
+    else await apiPost({action:'deletePayment',id:String(id)});
+    await loadFromServer();
+  }catch(e){console.error(e);toast('Chyba při mazání');}
+}
+async function resetAll(){
+  if(!confirm('Smazat vše?'))return;
+  try{
+    await apiPost({action:'resetAll'});
+    prevMilestone=0;
+    await loadFromServer();
+    toast('Vše smazáno');
+  }catch(e){console.error(e);toast('Chyba při mazání');}
+}
+function openEdit(id){
+  const p=payments.find(x=>String(x.id)===String(id));if(!p)return;
+  document.getElementById('editId').value=id;
+  document.getElementById('editPerson').value=p.person;
+  document.getElementById('editType').value=p.type;
+  document.getElementById('editAmount').value=p.amount;
+  document.getElementById('editNote').value=p.note||'';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEdit(){document.getElementById('editModal').classList.remove('open');}
+async function saveEdit(){
+  const id=document.getElementById('editId').value;
+  const p=document.getElementById('editPerson').value;
+  const t=document.getElementById('editType').value;
+  const a=parseInt(document.getElementById('editAmount').value);
+  const n=document.getElementById('editNote').value.trim();
+  if(!p||!a||a<=0){toast('⚠ Zkontrolujte údaje');return;}
+  const old=payments.find(x=>String(x.id)===String(id)); if(!old)return;
+  try{
+    if(old.type==='smlouva') await apiPost({action:'deleteContract',id:String(id)});
+    else await apiPost({action:'deletePayment',id:String(id)});
+    const item={id:String(id),salesperson:p,amount:a,clientName:n,date:(old.ts&&String(old.ts).slice(0,10))||new Date().toISOString().slice(0,10),createdAt:old.createdAt||Date.now()};
+    if(t==='smlouva') await apiPost({action:'addContract',item});
+    else await apiPost({action:'addPayment',item});
+    closeEdit();
+    await loadFromServer();
+    toast('✓ Upraven');
+  }catch(e){console.error(e);toast('Chyba při úpravě');}
+}
+function exportCSV(){
+  if(!payments.length){toast('⚠ Žádné záznamy');return;}
+  const hdr='Datum;Obchodník;Typ;Částka;Klient
+';
+  const rows=payments.map(p=>[(p.ts&&String(p.ts).slice(0,10))||'',p.person,p.type,p.amount,p.note||''].join(';')).join('
+');
+  const blob=new Blob(['﻿'+hdr+rows],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='woodseeds-bonus.csv';a.click();
+  URL.revokeObjectURL(url);toast('✓ CSV staženo');
+}
+
+function renderTree(total,contracts){
+  const pct=Math.min(1,total/5e6);
+  const ts=document.getElementById('treeStats');if(ts)ts.textContent=(pct*100).toFixed(1)+' %';
+  const bh=Math.round(pct*234),by=294-bh;
+  const vb=document.getElementById('vBar');
+  if(vb){vb.setAttribute('y',by);vb.setAttribute('height',bh);}
+  const lbl=document.getElementById('vLbl');
+  if(lbl){lbl.setAttribute('y',Math.max(72,by-4));lbl.textContent=Math.round(pct*100)+'%';}
+  [{id:'treeL0',min:.01},{id:'treeL1',min:.10},{id:'treeL2',min:.25},{id:'treeL3',min:.50},{id:'treeL4',min:.85}]
+    .forEach(l=>{const el=document.getElementById(l.id);if(el)el.style.opacity=pct>=l.min?'1':'0';});
+  const m3=document.querySelector('.ms-cell:first-child'),m5=document.querySelector('.ms-cell:last-child');
+  const elems=[
+    {t:'mush',x:176,y:284,s:1},{t:'mush',x:145,y:292,s:.8},
+    {t:'cone',x:300,y:250},{t:'cone',x:500,y:250},
+    {t:'sq',x:310,y:185,f:false},{t:'sq',x:490,y:185,f:true},
+    {t:'hare',x:126,y:301,f:false},{t:'hare',x:560,y:301,f:true},
+    {t:'cone',x:340,y:214},{t:'cone',x:460,y:214},
+    {t:'mush',x:620,y:290,s:.85},{t:'mush',x:590,y:286,s:1}
+  ];
+  function mush(x,y,s){return`<g transform="translate(${x},${y}) scale(${s})"><rect x="-2.5" y="0" width="5" height="12" rx="2" fill="#f0dcc0"/><path d="M-10 2 Q-10 -10 0 -14 Q10 -10 10 2 Z" fill="#c0501a"/><ellipse cx="-3" cy="-7" rx="2" ry="1.5" fill="white" opacity=".85"/><ellipse cx="4" cy="-5" rx="1.5" ry="1.2" fill="white" opacity=".85"/></g>`;}
+  function hare(x,y,f){const s=f?-1:1;return`<g transform="translate(${x},${y}) scale(${s},1)"><ellipse cx="0" cy="0" rx="12" ry="8" fill="#d8ccb6"/><circle cx="11" cy="-5" r="6" fill="#d8ccb6"/><rect x="10" y="-18" width="3.2" height="12" rx="1.6" fill="#d8ccb6"/><rect x="14" y="-19" width="3.2" height="13" rx="1.6" fill="#d8ccb6"/><circle cx="13" cy="-6" r="1.1" fill="#23180f"/></g>`;}
+  function sq(x,y,f){const s=f?-1:1;return`<g transform="translate(${x},${y}) scale(${s},1)"><ellipse cx="0" cy="0" rx="10" ry="7" fill="#b86a38"/><circle cx="11" cy="-4" r="6" fill="#b86a38"/><circle cx="12.5" cy="-5.5" r="1.1" fill="#1d0f08"/><path d="M-9,0 Q-28,-22 -20,-38 Q-10,-34 -12,-22 Q-10,-10 0,-4 Z" fill="#8a4820"/><path d="M-9,0 Q-24,-18 -17,-32 Q-10,-30 -12,-20 Q-10,-10 0,-3 Z" fill="#c07040" opacity=".6"/></g>`;}
+  function cone(x,y){return`<g transform="translate(${x},${y})"><path d="M0,-10 Q-5,0 -5,8 Q0,10 5,8 Q5,0 0,-10 Z" fill="#6a4818"/><path d="M-5,0 Q0,-2 5,0" stroke="#8a6028" stroke-width="1.5" fill="none"/><path d="M-5,3 Q0,1 5,3" stroke="#8a6028" stroke-width="1.5" fill="none"/></g>`;}
+  let out='';
+  for(let i=0;i<Math.min(contracts,elems.length);i++){
+    const e=elems[i];
+    if(e.t==='mush')out+=mush(e.x,e.y,e.s);
+    else if(e.t==='sq')out+=sq(e.x,e.y,e.f);
+    else if(e.t==='cone')out+=cone(e.x,e.y);
+    else if(e.t==='hare')out+=hare(e.x,e.y,e.f);
+  }
+  const ce=document.getElementById('cElems');if(ce)ce.innerHTML=out;
+}
+
+function render(){
+  const total=payments.filter(p=>p.type!=='smlouva').reduce((s,p)=>s+p.amount,0);
+  const contracts=payments.filter(p=>p.type==='smlouva').length;
+  renderTree(total,contracts);
+  updateCountdown();
+  const td=document.getElementById('totalDisplay');
+  if(td)td.innerHTML=total.toLocaleString('cs-CZ')+'<span class="hero-unit">Kč</span>';
+  const pM=Math.min(100,total/5e6*100),pC=Math.min(100,total/3e6*100);
+  document.getElementById('barMain').style.width=pM+'%';
+  document.getElementById('barCons').style.width=pC+'%';
+  document.getElementById('pctMain').textContent=pM.toFixed(1)+' %';
+  document.getElementById('pctCons').textContent=pC.toFixed(1)+' %';
+  document.getElementById('remMain').textContent=total<5e6?'zbývá '+fmt(5e6-total):'✓ Splněno!';
+  document.getElementById('remCons').textContent=total<3e6?'zbývá '+fmt(3e6-total):'✓ Splněno!';
+  document.getElementById('doneMain').classList.toggle('on',total>=5e6);
+  document.getElementById('doneCons').classList.toggle('on',total>=3e6);
+  const ms=total>=5e6?5:total>=3e6?3:0;
+  if(ms>prevMilestone){fireConfetti();prevMilestone=ms;}
+  const b=document.getElementById('statusBadge');
+  if(b){
+    if(!total){b.className='status-tag s-idle';b.textContent='Čekáme na první platbu';}
+    else if(total>=5e6){b.className='status-tag s-win';b.textContent='🏆 Hlavní cíl splněn!';}
+    else if(total>=3e6){b.className='status-tag s-mid';b.textContent='🎳 Vedlejší cíl splněn — jedeme dál';}
+    else{b.className='status-tag s-go';b.textContent=`⚡ ${pM.toFixed(0)} % k hlavnímu cíli`;}
+  }
+  const by=PERSONS.map(name=>{
+    const m=payments.filter(p=>p.person===name);
+    return{name,total:m.filter(p=>p.type!=='smlouva').reduce((s,p)=>s+p.amount,0),pl:m.filter(p=>p.type!=='smlouva').length,sm:m.filter(p=>p.type==='smlouva').length};
+  }).sort((a,b)=>b.total-a.total);
+  const mx=by[0]?.total||1;
+  const lb=document.getElementById('leaderboard');
+  if(lb)lb.innerHTML=by.map((sp,i)=>`<div class="lb-row"><div class="lb-rank ${i===0?'r1':i===1?'r2':i===2?'r3':''}">${i+1}</div><div class="lb-av">${initials(sp.name)}</div><div class="lb-info"><div class="lb-name">${sp.name}</div><div class="lb-bw"><div class="lb-b" style="width:${mx>0?sp.total/mx*100:0}%"></div></div></div><div class="lb-right"><div class="lb-amt">${fmtS(sp.total)}</div><div class="lb-ct"><span>${sp.pl} plateb</span><span class="sm">📄 ${sp.sm} smluv</span></div></div></div>`).join('');
+  const h=document.getElementById('histList');
+  if(!h)return;
+  if(!payments.length){h.innerHTML='<div class="empty">Zatím žádné záznamy.</div>';return;}
+  h.innerHTML=payments.map(p=>`<div class="hist-row"><span class="h-tag ${p.type==='smlouva'?'ts':'tp'}">${p.type==='smlouva'?'SMLOUVA':'PLATBA'}</span><span class="h-name">${p.person}</span><span class="h-note">${p.note||'—'}</span><span class="h-amt">${fmt(p.amount)}</span><span class="h-date">${fmtDate(p.ts)}</span><div class="h-acts"><button class="hbtn ed" onclick="openEdit('${p.id}')">✎</button><button class="hbtn dl" onclick="del('${p.id}')">✕</button></div></div>`).join('');
+}
+
+setInterval(updateCountdown,60000);
+loadFromServer(true);
+setInterval(loadFromServer,15000);
+</script>
+</body>
+</html>
